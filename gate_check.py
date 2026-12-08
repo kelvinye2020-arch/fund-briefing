@@ -13,6 +13,7 @@ gate_check.py — 基金看板 daily-update 提交前质检闸（2026-12-08 增�
   闸0 marker / 闸1 header 区间 T-14 / 闸2 date-tag T-14 / 闸3 源链接黑名单
   闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 禁止 iFind 停用声明与行情核数长文
   闸10 S3 只收 2-6 行真竞对动态，硬拦无例外说明的常规代销/恢复销售/发售公告
+  闸11 S7 只收 6-8 条大事，四类标签 + 原文链接 + 日期倒序，剔除日常行情
 
 软闸（只告警不拒绝）：
   闸4 source-tag 与 URL 域名一致性（防"tag 写证券时报、URL 是 21财经"式错标）
@@ -206,6 +207,52 @@ def check_s3_announcements(src):
     return errors, warns
 
 
+def check_s7_timeline(src):
+    """S7 近14天大事轴：6-8 条、四类标签、原文链接、日期倒序，不收日常行情。"""
+    errors = []
+    p1 = src.find('Section 7')
+    if p1 < 0:
+        return ['[闸11] 无法定位 Section 7']
+    s7 = src[p1:]
+    if '<span class="section-title">近14天大事轴</span>' not in s7:
+        errors.append('[闸11] S7 标题应为「近14天大事轴」')
+    pattern = re.compile(
+        r'<div class="timeline-item">\s*'
+        r'<div class="timeline-dot [^"]+"></div>\s*'
+        r'<div class="timeline-date">([^<]+)</div>\s*'
+        r'<div class="timeline-title">(.*?)</div>\s*</div>', re.S
+    )
+    items = pattern.findall(s7)
+    total = s7.count('class="timeline-item"')
+    if not 6 <= total <= 8:
+        errors.append(f'[闸11] S7 当前 {total} 条，应为 6-8 条；只收大事，不凑每日摘要')
+    if len(items) != total:
+        errors.append(f'[闸11] S7 结构异常：识别 {len(items)}/{total} 条；每条仅保留 dot/date/title 三个直接元素')
+    dates, titles = [], []
+    for idx, (ds, body) in enumerate(items, 1):
+        try:
+            dt = date.fromisoformat(ds)
+            dates.append(dt)
+            if not TODAY - timedelta(days=14) <= dt <= TODAY:
+                errors.append(f'[闸11] S7 第{idx}条日期 {ds} 超出 T-14 或晚于今天')
+        except ValueError:
+            errors.append(f'[闸11] S7 第{idx}条日期格式错误：{ds}，应为 YYYY-MM-DD')
+        if not re.search(r'<span class="timeline-type">(监管|行业|公司|产品)</span>', body):
+            errors.append(f'[闸11] S7 第{idx}条缺少「监管/行业/公司/产品」类型标签')
+        if not re.search(r'<a href="https?://[^"]+" target="_blank">[^<]+</a>', body):
+            errors.append(f'[闸11] S7 第{idx}条缺少可点击原文链接')
+        title = re.sub(r'<[^>]+>', '', body).strip()
+        title = re.sub(r'^(监管|行业|公司|产品)', '', title).strip()
+        titles.append(title)
+        if re.match(r'^(沪指|恒指|纳指|道指|标普500)', title):
+            errors.append(f'[闸11] S7 第{idx}条「{title}」属于日常行情，应留在 S6，不进入大事轴')
+    if len(dates) == len(items) and dates != sorted(dates, reverse=True):
+        errors.append('[闸11] S7 必须按日期倒序排列')
+    if len(titles) != len(set(titles)):
+        errors.append('[闸11] S7 存在重复事件标题')
+    return errors
+
+
 def main():
     src = open(HTML, encoding='utf-8').read()
     errors, warns = [], []
@@ -387,6 +434,9 @@ def main():
     errors.extend(s3_errors)
     warns.extend(s3_warns)
 
+    # ============ 闸11：S7 近14天大事轴 ============
+    errors.extend(check_s7_timeline(src))
+
     # ============ 输出 ============
     print(f'===== gate_check @ {TODAY} =====')
     for w in warns:
@@ -397,7 +447,7 @@ def main():
         print(f'\n拒绝提交：{len(errors)} 个硬违规。修复后重跑。')
         sys.exit(1)
     print(f'\n✅ 硬闸全部通过（闸0 marker / 闸1 区间 / 闸2 T-14 / 闸3 黑名单 / '
-          f'闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 停用与核数长文 / 闸10 S3 公告流水账，'
+          f'闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 停用与核数长文 / 闸10 S3 公告流水账 / 闸11 S7 大事轴，'
           f'{len(warns)} 条告警需人工确认）')
     sys.exit(0)
 

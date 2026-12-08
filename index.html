@@ -810,6 +810,34 @@
 
   }
 
+  .timeline-type {
+
+    display: inline-block;
+
+    margin-right: 8px;
+
+    padding: 0 5px;
+
+    border-radius: 4px;
+
+    background: var(--gray-100);
+
+    color: var(--gray-600);
+
+    font-size: 11px;
+
+    font-weight: 500;
+
+    line-height: 18px;
+
+    vertical-align: 1px;
+
+  }
+
+  .timeline-title a { color: inherit; text-decoration: none; }
+
+  .timeline-title a:hover { color: var(--primary); text-decoration: underline; }
+
 
 
   /* Competitor Table */
@@ -1860,7 +1888,7 @@
 
       <div class="section-icon" style="background:var(--primary-light);color:var(--primary);">📅</div>
 
-      <span class="section-title">关键时间线（近两周）</span>
+      <span class="section-title">近14天大事轴</span>
 
       <span class="section-badge" style="background:var(--primary-light);color:var(--primary);">事件脉络</span>
 
@@ -1870,64 +1898,39 @@
 
     <div style="background:white;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 24px;">
       <div class="timeline-item">
-        <div class="timeline-dot red"></div>
-        <div class="timeline-date">2026-12-08</div>
-        <div class="timeline-title">公募FOF发行创同期新高</div>
-      </div>
-      <div class="timeline-item">
         <div class="timeline-dot blue"></div>
         <div class="timeline-date">2026-12-08</div>
-        <div class="timeline-title">11月新基募资955.6亿元</div>
+        <div class="timeline-title"><span class="timeline-type">行业</span><a href="https://paper.cnstock.com/html/2026-12/08/content_2299046.htm" target="_blank">公募FOF发行创同期新高</a></div>
       </div>
       <div class="timeline-item">
         <div class="timeline-dot blue"></div>
         <div class="timeline-date">2026-12-08</div>
-        <div class="timeline-title">4只主动权益基金涨超70%</div>
+        <div class="timeline-title"><span class="timeline-type">行业</span><a href="https://m.cnfin.com/gs-lb/zixun/20261208/4505794_1.html" target="_blank">11月新基募资955.6亿元</a></div>
       </div>
       <div class="timeline-item">
-        <div class="timeline-dot blue"></div>
+        <div class="timeline-dot yellow"></div>
         <div class="timeline-date">2026-12-08</div>
-        <div class="timeline-title">基金经理谋划债市跨年布局</div>
+        <div class="timeline-title"><span class="timeline-type">公司</span><a href="https://epaper.cs.com.cn/zgzqb/html/2026-12/08/nw.D110000zgzqb_20261208_9-B071.htm" target="_blank">融通基金总经理商小虎卸任</a></div>
       </div>
       <div class="timeline-item">
-        <div class="timeline-dot red"></div>
-        <div class="timeline-date">2026-12-07</div>
-        <div class="timeline-title">沪指跌0.50%收3600.62点</div>
-      </div>
-      <div class="timeline-item">
-        <div class="timeline-dot blue"></div>
-        <div class="timeline-date">2026-12-07</div>
-        <div class="timeline-title">恒指涨0.36%收22351.86点</div>
-      </div>
-      <div class="timeline-item">
-        <div class="timeline-dot blue"></div>
-        <div class="timeline-date">2026-12-07</div>
-        <div class="timeline-title">纳指跌1.49%收23826.04点</div>
-      </div>
-      <div class="timeline-item">
-        <div class="timeline-dot blue"></div>
-        <div class="timeline-date">2026-12-07</div>
-        <div class="timeline-title">融通基金总经理商小虎卸任</div>
-      </div>
-      <div class="timeline-item">
-        <div class="timeline-dot blue"></div>
+        <div class="timeline-dot green"></div>
         <div class="timeline-date">2026-12-05</div>
-        <div class="timeline-title">摊余成本法债基申报第五批</div>
+        <div class="timeline-title"><span class="timeline-type">产品</span><a href="https://news.qq.com/rain/a/20261205A0CU6P00" target="_blank">摊余成本法债基申报第五批</a></div>
       </div>
       <div class="timeline-item">
         <div class="timeline-dot red"></div>
         <div class="timeline-date">2026-12-01</div>
-        <div class="timeline-title">中基协明确后续培训15学时</div>
+        <div class="timeline-title"><span class="timeline-type">监管</span><a href="https://www.amac.org.cn/xwfb/tzgg/202612/t20261201_28248.html" target="_blank">中基协明确后续培训15学时</a></div>
       </div>
       <div class="timeline-item">
-        <div class="timeline-dot blue"></div>
+        <div class="timeline-dot green"></div>
         <div class="timeline-date">2026-11-30</div>
-        <div class="timeline-title">首批场外股债恒定指数基金将推出</div>
+        <div class="timeline-title"><span class="timeline-type">产品</span><a href="https://epaper.cs.com.cn/zgzqb/html/2026-11/30/nw.D110000zgzqb_20261130_6-A01.htm" target="_blank">首批场外股债恒定指数基金将推出</a></div>
       </div>
       <div class="timeline-item">
         <div class="timeline-dot red"></div>
         <div class="timeline-date">2026-11-27</div>
-        <div class="timeline-title">证监会部署五方面稳市举措</div>
+        <div class="timeline-title"><span class="timeline-type">监管</span><a href="https://www.chnfund.com/article/211da7b5-018f-94be-7720-3a252f189bd9" target="_blank">《中国金融稳定报告（2026）》发布</a></div>
       </div>
     </div>
 
