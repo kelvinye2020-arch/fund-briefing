@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gate_check.py — 基金看板 daily-update 提交前质检闸（2026-11-25 增加闸9）
+gate_check.py — 基金看板 daily-update 提交前质检闸（2026-12-08 增加闸10）
 =====================================================
 每次 daily-update / weekly-refresh 生成内容后、git commit 前必须运行：
 
@@ -12,9 +12,11 @@ gate_check.py — 基金看板 daily-update 提交前质检闸（2026-11-25 增�
 硬闸（违反即拒绝）：
   闸0 marker / 闸1 header 区间 T-14 / 闸2 date-tag T-14 / 闸3 源链接黑名单
   闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 禁止 iFind 额度声明与页面内长算式自检
+  闸10 S3 只收 2-6 行真竞对动态，硬拦无例外说明的常规代销/恢复销售/发售公告
 
-一道软闸（只告警不拒绝）：
+软闸（只告警不拒绝）：
   闸4 source-tag 与 URL 域名一致性（防"tag 写证券时报、URL 是 21财经"式错标）
+  闸10 带 S3-EXCEPTION 原因的业务例外公告，仍需人工确认
 
 幻觉防御（csrc 事件教训 2026-08-24 / 2026-09-04）：
   凡引用 csrc.gov.cn / gov.cn / amac.org.cn 等官方站点的卡片，写卡前必须 WebFetch
@@ -154,6 +156,55 @@ TAG_DOMAIN_MAP = {
 
 # 官方站点——幻觉重灾区，强制人工确认（闸5）
 OFFICIAL_DOMAINS = ['csrc.gov.cn', 'gov.cn', 'amac.org.cn', 'sac.net.cn', 'pbc.gov.cn']
+
+# 闸10：S3 防「常规公告流水账」回潮（2026-12-08 用户定调）
+S3_ROUTINE_DOMAINS = ('epaper.cs.com.cn', 'paper.cnstock.com', 'epaper.zqrb.cn')
+S3_ROUTINE_WORDS = (
+    '新增销售机构', '新增代销机构', '恢复销售', '发售公告', '销售机构办理',
+    '代销机构', '咨询途径', '募集规模上限', '最低认购金额', '认购费率', '申购费率',
+)
+S3_BOILERPLATE = (
+    '同版两篇', '同版三篇', '同版另', '位次只是', '本行不推断', '本行不作推断',
+)
+
+
+def check_s3_announcements(src):
+    """返回 S3 专项硬错误与软告警；业务例外必须在行内写 S3-EXCEPTION 原因。"""
+    errors, warns = [], []
+    p1, p2 = src.find('Section 3'), src.find('Section 4')
+    if p1 < 0 or p2 <= p1:
+        return ['[闸10] 无法定位 Section 3 / Section 4 边界'], warns
+    s3 = src[p1:p2]
+    i1, i2 = s3.find('<tbody>'), s3.find('</tbody>')
+    if i1 < 0 or i2 <= i1:
+        return ['[闸10] S3 缺少完整 <tbody>'], warns
+    rows = re.findall(r'<tr>.*?</tr>', s3[i1:i2], re.S)
+    if not 2 <= len(rows) <= 6:
+        errors.append(f'[闸10] S3 当前 {len(rows)} 行，应为 2-6 行；有事才上表，不固定凑满 5 家')
+    for idx, row in enumerate(rows, 1):
+        text = re.sub(r'<[^>]+>', '', row)
+        boiler = [p for p in S3_BOILERPLATE if p in text]
+        if boiler:
+            errors.append(
+                f'[闸10] S3 第{idx}行残留公告防错套话「{", ".join(boiler)}」；'
+                f'请改成结论 + 业务拆解 + 可落地的腾安启示'
+            )
+        is_routine = any(d in row for d in S3_ROUTINE_DOMAINS) and any(w in text for w in S3_ROUTINE_WORDS)
+        if not is_routine:
+            continue
+        if 'S3-EXCEPTION:' in row:
+            reason = row.split('S3-EXCEPTION:', 1)[1].split('-->', 1)[0].strip()
+            warns.append(
+                f'[闸10] S3 第{idx}行属于公告类业务例外，登记原因「{reason or "未填写"}」；'
+                f'请确认是独家首发/T类/明确费率数字/竞对与腾安对照之一'
+            )
+        else:
+            errors.append(
+                f'[闸10] S3 第{idx}行疑似常规代销/恢复销售/发售公告，不属于竞对经营动态。'
+                f'如确属业务例外，必须在该 <tr> 内写 <!-- S3-EXCEPTION: 具体原因 -->，否则换稿'
+            )
+    return errors, warns
+
 
 def main():
     src = open(HTML, encoding='utf-8').read()
@@ -330,6 +381,11 @@ def main():
                 f'automations/git/memory.md，请从 index.html 删除该段'
             )
 
+    # ============ 闸10：S3 防常规公告流水账回潮 ============
+    s3_errors, s3_warns = check_s3_announcements(src)
+    errors.extend(s3_errors)
+    warns.extend(s3_warns)
+
     # ============ 输出 ============
     print(f'===== gate_check @ {TODAY} =====')
     for w in warns:
@@ -340,7 +396,8 @@ def main():
         print(f'\n拒绝提交：{len(errors)} 个硬违规。修复后重跑。')
         sys.exit(1)
     print(f'\n✅ 硬闸全部通过（闸0 marker / 闸1 区间 / 闸2 T-14 / 闸3 黑名单 / '
-          f'闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 停用表述，{len(warns)} 条告警需人工确认）')
+          f'闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 停用表述 / 闸10 S3 公告流水账，'
+          f'{len(warns)} 条告警需人工确认）')
     sys.exit(0)
 
 if __name__ == '__main__':
