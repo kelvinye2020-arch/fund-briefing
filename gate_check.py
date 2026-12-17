@@ -14,7 +14,7 @@ gate_check.py — 基金看板 daily-update 提交前质检闸（2026-12-08 增�
   闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 禁止 iFind 停用声明与行情核数长文
   闸10 S3 只收 2-6 行真竞对动态，硬拦无例外说明的常规代销/恢复销售/发售公告
   闸11 S7 只收 6-8 条大事，四类标签 + 原文链接 + 日期倒序，剔除日常行情
-  闸12 「推广费对账」必须有直接财务证据，禁止从产品费率/名单新闻过度推断
+  闸12 资讯页一律不提「推广费」（该主题属广告投放结算），出现即拒绝提交
 
 软闸（只告警不拒绝）：
   闸4 source-tag 与 URL 域名一致性（防"tag 写证券时报、URL 是 21财经"式错标）
@@ -264,18 +264,16 @@ def check_s7_timeline(src):
     return errors
 
 
-def check_finance_evidence(src):
-    """凡写「推广费对账」，同一卡片/行附近必须留 FINANCE-EVIDENCE 直接证据。"""
+def check_no_promotion_fee_mentions(src):
+    """Kelvin 2026-12-17 定调：推广费对账属广告投放结算，资讯页一律不提推广费。"""
     errors = []
-    for m in re.finditer('推广费对账', src):
-        context = src[max(0, m.start() - 700):m.end() + 700]
-        if 'FINANCE-EVIDENCE:' not in context:
-            errors.append(
-                '[闸12] 出现「推广费对账」但无直接财务证据。产品管理费/托管费/申购费/'
-                '销售服务费、代销名单或产品规模本身均不足以关联对账；请删除该表述。'
-                '只有原文明确渠道分成/结算/对账金额或管理人正式渠道费用通知时才可保留，'
-                '并在同一卡片或行内写 <!-- FINANCE-EVIDENCE: 原文依据 -->'
-            )
+    n = src.count('推广费')
+    if n:
+        errors.append(
+            f'[闸12] 页面出现 {n} 次「推广费」。该主题属广告投放与广告合同结算，'
+            f'不属于行业资讯看板范围；请删除所有「推广费/推广费对账/收入确认变化」表述，'
+            f'改写为渠道准入、代销协议、产品计费或费用展示等直接业务动作。无例外豁免。'
+        )
     return errors
 
 
@@ -463,8 +461,8 @@ def main():
     # ============ 闸11：S7 近14天大事轴 ============
     errors.extend(check_s7_timeline(src))
 
-    # ============ 闸12：推广费对账必须有直接财务证据 ============
-    errors.extend(check_finance_evidence(src))
+    # ============ 闸12：资讯页一律不提推广费 ============
+    errors.extend(check_no_promotion_fee_mentions(src))
 
     # ============ 输出 ============
     print(f'===== gate_check @ {TODAY} =====')
@@ -476,7 +474,7 @@ def main():
         print(f'\n拒绝提交：{len(errors)} 个硬违规。修复后重跑。')
         sys.exit(1)
     print(f'\n✅ 硬闸全部通过（闸0 marker / 闸1 区间 / 闸2 T-14 / 闸3 黑名单 / '
-          f'闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 停用与核数长文 / 闸10 S3 公告流水账 / 闸11 S7 大事轴 / 闸12 财务关联证据，'
+          f'闸6 指纹 / 闸7 元信息 / 闸8 摘要 / 闸9 停用与核数长文 / 闸10 S3 公告流水账 / 闸11 S7 大事轴 / 闸12 禁提推广费，'
           f'{len(warns)} 条告警需人工确认）')
     sys.exit(0)
 
